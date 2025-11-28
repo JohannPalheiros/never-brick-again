@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Never Brick Again - Calculadora Yu-Gi-Oh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="main-header">Never Brick Again</h1>
+            <p class="subtitle">Calculadora de Consistência Yu-Gi-Oh</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h2>Configuração do Deck</h2>
+
+                    <div class="input-group">
+                        <label for="deckSize">Tamanho do Deck</label>
+                        <input type="range" id="deckSize" min="40" max="60" value="40">
+                        <span id="deckSizeValue" class="value-display">40</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="oneCardCombo">1-Card Combo</label>
+                        <input type="number" id="oneCardCombo" min="0" max="30" value="9">
+                        <small>Cartas únicas que iniciam o engine sozinhas</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="twoCardCombo">2-Card Combo</label>
+                        <input type="number" id="twoCardCombo" min="0" max="30" value="0">
+                        <small>Total de cartas que formam combos de 2 cartas (ex: 3 Card A + 3 Card B = 6)</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="brickCards">Cartas Brick</label>
+                        <input type="number" id="brickCards" min="0" max="30" value="0">
+                        <small>Cartas mortas que não fazem nada sozinhas</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="handtraps">Handtraps</label>
+                        <input type="number" id="handtraps" min="0" max="30" value="0">
+                        <small>Cartas para interromper combos adversários</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="extenders">Extenders</label>
+                        <input type="number" id="extenders" min="0" max="30" value="0">
+                        <small>Cartas que extendem após negação</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="boardBreakers">Board Breakers</label>
+                        <input type="number" id="boardBreakers" min="0" max="30" value="0">
+                        <small>Cartas que quebram tabuleiros estabelecidos</small>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h2>Ordem de Turno</h2>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="turnOrder" value="first" checked>
+                            <span>Jogando Primeiro (5 cartas)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="turnOrder" value="second">
+                            <span>Jogando Segundo (6 cartas)</span>
+                        </label>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <div id="validationError" class="error-message-top" style="display: none;"></div>
+
+                <div class="content-row">
+                    <div class="content-left">
+                        <!-- Primary Metrics -->
+                        <section class="metrics-section">
+                            <h2>Probabilidades Principais</h2>
+                            <div class="metrics-grid">
+                                <div class="metric-card">
+                                    <div class="metric-label">Pelo menos 1-Card Combo</div>
+                                    <div class="metric-value" id="oneCardProb">0.0%</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">2-Card Combo Completo</div>
+                                    <div class="metric-value" id="twoCardProb">0.0%</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Iniciar Engine</div>
+                                    <div class="metric-value" id="anyComboProb">0.0%</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Additional Statistics -->
+                        <section class="metrics-section" id="additionalMetrics" style="display: none;">
+                            <h2>Estatísticas Adicionais</h2>
+                            <div class="metrics-grid">
+                                <div class="metric-card" id="brickMetric" style="display: none;">
+                                    <div class="metric-label">Ver pelo menos 1 Brick</div>
+                                    <div class="metric-value brick-color" id="brickProb">0.0%</div>
+                                </div>
+                                <div class="metric-card" id="handtrapMetric" style="display: none;">
+                                    <div class="metric-label">Pelo menos 1 Handtrap</div>
+                                    <div class="metric-value handtrap-color" id="handtrapProb">0.0%</div>
+                                </div>
+                                <div class="metric-card" id="extenderMetric" style="display: none;">
+                                    <div class="metric-label">Combo + pelo menos 1 Extender</div>
+                                    <div class="metric-value extender-color" id="extenderProb">0.0%</div>
+                                </div>
+                                <div class="metric-card" id="boardBreakerMetric" style="display: none;">
+                                    <div class="metric-label">Pelo menos 1 Board Breaker</div>
+                                    <div class="metric-value boardbreaker-color" id="boardBreakerProb">0.0%</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Individual Probability Charts -->
+                        <section class="metrics-section">
+                            <h2>Análise Detalhada por Tipo de Carta</h2>
+                            <div class="charts-grid">
+                                <div class="chart-item">
+                                    <div id="oneCardChart"></div>
+                                </div>
+                                <div class="chart-item">
+                                    <div id="twoCardChart"></div>
+                                </div>
+                                <div class="chart-item">
+                                    <div id="brickChart"></div>
+                                </div>
+                                <div class="chart-item">
+                                    <div id="handtrapChart"></div>
+                                </div>
+                                <div class="chart-item">
+                                    <div id="extenderChart"></div>
+                                </div>
+                                <div class="chart-item">
+                                    <div id="boardBreakerChart"></div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="content-right">
+                        <!-- Consistency Analysis -->
+                        <section class="analysis-card">
+                            <h2>Análise de Consistência</h2>
+                            <p id="consistencyAnalysis" class="analysis-text"></p>
+                        </section>
+
+                        <!-- Grades -->
+                        <section class="analysis-card">
+                            <h2>Notas do Deck (0-10)</h2>
+                            <div class="ratings-grid">
+                                <div class="rating-item">
+                                    <div class="rating-label">Jogando Primeiro</div>
+                                    <div class="rating-value" id="firstGrade">-</div>
+                                </div>
+                                <div class="rating-item">
+                                    <div class="rating-label">Jogando Segundo</div>
+                                    <div class="rating-value" id="secondGrade">-</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Deck Breakdown -->
+                        <section class="analysis-card">
+                            <h2>Breakdown do Deck</h2>
+                            <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 1rem;">
+                                Chance de NÃO conseguir iniciar o engine (sem 1-card ou 2-card combo completo).
+                            </p>
+                            <div class="breakdown-items">
+                                <div class="breakdown-item">
+                                    <span>Brick Rate (Mão Injogável)</span>
+                                    <strong id="brickRate">0.0%</strong>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Composition Chart -->
+                        <section class="chart-section-small">
+                            <div id="compositionChart"></div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Tips Section -->
+                <section class="tips-section">
+                    <h2>Dicas de Deckbuilding</h2>
+                    <div class="tips-grid">
+                        <div class="tip-card tip-info">
+                            <h3>Fundamentos Essenciais:</h3>
+                            <ul>
+                                <li><strong>Tamanho do Deck:</strong> Quanto mais próximo de 40 seu deck for, maior a chance de você ver uma carta importante.</li>
+                                <li><strong>1-Card Combos:</strong> Mais consistente que 2-card combos - tente algo em torno de 9-12 cartas</li>
+                                <li><strong>Proporções:</strong> 3 cópias da mesma carta para essenciais, 2 para importantes, 1 para situacionais</li>
+                            </ul>
+                        </div>
+                        <div class="tip-card tip-success">
+                            <h3>Estratégia por Turno:</h3>
+                            <ul>
+                                <li><strong>Jogando Primeiro:</strong> Priorize combos e minimize bricks</li>
+                                <li><strong>Jogando Segundo:</strong> Procure um equilíbrio entre handtraps, board breakers e combos</li>
+                                <li><strong>Extenders:</strong> 3-6 cartas para recuperação após negação</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <footer style="text-align: center; margin-top: 3rem; padding: 2rem 1rem; color: #94a3b8; font-size: 0.875rem; border-top: 1px solid #334155;">
+        <p>Desenvolvido por <strong style="color: #3b82f6;">Johann Palheiros</strong></p>
+        <p style="margin-top: 0.5rem;">Projeto open-source para a comunidade Yu-Gi-Oh ❤️</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
